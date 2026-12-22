@@ -81,7 +81,7 @@ def make_banner():
 
     pill = [382, 370, 532, 414]
     draw.rounded_rectangle(pill, radius=22, fill=(34, 197, 94, 30), outline=(52, 211, 153, 190))
-    draw.text((404, 380), "v1.2.0", font=font(21, True), fill=(134, 239, 172))
+    draw.text((404, 380), "v1.3.0", font=font(21, True), fill=(134, 239, 172))
 
     image.convert("RGB").save(IMAGES / "banner.png", optimize=True)
     print("banner.png")
@@ -155,7 +155,7 @@ def make_menu_preview():
         (x, 202),
         "Stay Awake on Battery (max 20%)",
         font=font(18),
-        fill=(240, 242, 246),
+        fill=(118, 124, 134),
     )
     draw.text((x, 242), "Compact Menu Bar Icon", font=font(18), fill=(240, 242, 246))
     draw.text((x, 282), "Lid Actions", font=font(18), fill=(240, 242, 246))

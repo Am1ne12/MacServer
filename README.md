@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Am1ne12/MacServer/releases/download/v1.2.0/MacServer-1.2.0.dmg">
-    <img src="https://img.shields.io/badge/Download_MacServer-1.2.0-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download MacServer 1.2.0">
+  <a href="https://github.com/Am1ne12/MacServer/releases/download/v1.3.0/MacServer-1.3.0.dmg">
+    <img src="https://img.shields.io/badge/Download_MacServer-1.3.0-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download MacServer 1.3.0">
   </a>
   <a href="https://github.com/Am1ne12/MacServer/releases/latest">
     <img src="https://img.shields.io/badge/Release_Notes-555555?style=for-the-badge" alt="Release notes">
@@ -58,6 +58,7 @@ MacServer fills that gap with a small macOS service and a menu bar icon.
 - **Wake on charger connection**: `acwake` asks macOS to wake when the charger is connected; the service then keeps it awake.
 - **Optional battery server mode**: the Mac stays awake on battery until 20%, then goes to sleep to protect the battery.
 - **Battery guard**: in battery server mode, Low Power Mode turns on below 40% and the session ends at 20%.
+- **Battery mode resets on AC**: plugging in the charger clears Stay Awake on Battery; after unplugging, the Mac sleeps normally until you enable it again.
 - **Thermal protection**: if macOS reports critical thermal pressure, sleep is re-enabled automatically (best effort).
 - **Lid actions**: closing the lid turns off the display, turns off the keyboard backlight, and mutes audio. Opening it restores them.
 - **Desk-aware**: if an external display is connected, lid actions are skipped so a closed MacBook at a desk is left alone.
@@ -104,8 +105,8 @@ The agent downloads the latest release, verifies the SHA-256 checksum, and insta
 ### Download the DMG
 
 <p align="center">
-  <a href="https://github.com/Am1ne12/MacServer/releases/download/v1.2.0/MacServer-1.2.0.dmg">
-    <img src="https://img.shields.io/badge/Download_MacServer-1.2.0-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download MacServer 1.2.0">
+  <a href="https://github.com/Am1ne12/MacServer/releases/download/v1.3.0/MacServer-1.3.0.dmg">
+    <img src="https://img.shields.io/badge/Download_MacServer-1.3.0-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download MacServer 1.3.0">
   </a>
 </p>
 
@@ -150,7 +151,7 @@ sudo ./install.sh
 Build a DMG:
 
 ```bash
-./scripts/release.sh 1.2.0
+./scripts/release.sh 1.3.0
 ```
 
 The DMG is created in `dist/`.
@@ -176,8 +177,8 @@ If **Open Anyway** does not appear, try to open the blocked item again, then che
 ### Remove the quarantine from the downloaded DMG
 
 ```bash
-xattr -dr com.apple.quarantine ~/Downloads/MacServer-1.2.0.dmg
-open ~/Downloads/MacServer-1.2.0.dmg
+xattr -dr com.apple.quarantine ~/Downloads/MacServer-1.3.0.dmg
+open ~/Downloads/MacServer-1.3.0.dmg
 ```
 
 Then double-click `Install MacServer.command`.
@@ -185,9 +186,9 @@ Then double-click `Install MacServer.command`.
 ### Download with curl (no quarantine)
 
 ```bash
-curl -L -o ~/Downloads/MacServer-1.2.0.dmg \
-  https://github.com/Am1ne12/MacServer/releases/download/v1.2.0/MacServer-1.2.0.dmg
-open ~/Downloads/MacServer-1.2.0.dmg
+curl -L -o ~/Downloads/MacServer-1.3.0.dmg \
+  https://github.com/Am1ne12/MacServer/releases/download/v1.3.0/MacServer-1.3.0.dmg
+open ~/Downloads/MacServer-1.3.0.dmg
 ```
 
 Files downloaded from Terminal do not get the `com.apple.quarantine` attribute.
@@ -197,7 +198,7 @@ Files downloaded from Terminal do not get the `com.apple.quarantine` attribute.
 This bypasses the blocked `Install MacServer.command`:
 
 ```bash
-cd "/Volumes/MacServer 1.2.0"
+cd "/Volumes/MacServer 1.3.0"
 sudo .installer/install.sh
 ```
 
@@ -232,7 +233,7 @@ The MacServer icon is always visible. If it does not appear, your menu bar is pr
 ### Menu
 
 - **Pause Server / Resume Server**: temporarily restore normal behavior. The pause item only appears while the Mac is in server mode.
-- **Stay Awake on Battery (max 20%)**: battery server mode, off by default. The Mac stays awake until 20%, then sleeps.
+- **Stay Awake on Battery (max 20%)**: battery-only mode, off by default. The Mac stays awake until 20%, then sleeps. Plugging in AC clears it automatically; the item is greyed out while on AC power.
 - **Compact Menu Bar Icon**: switches to a smaller 16×16 icon for crowded menu bars.
 - **Lid Actions**: opens a submenu with **Turn Off Keyboard Backlight** and **Mute Audio**, both on by default.
 - **Lock Screen Now**: turns off the display and locks the session immediately. The service keeps running.
@@ -246,7 +247,7 @@ The MacServer icon is always visible. If it does not appear, your menu bar is pr
 macserver status                 # full status
 macserver pause                  # pause the server
 macserver resume                 # resume
-macserver battery on             # server on battery until 20%
+macserver battery on             # server on battery until 20% (battery only)
 macserver battery off            # disable battery mode
 macserver compact on             # smaller menu bar icon
 macserver compact off            # normal menu bar icon
@@ -273,7 +274,7 @@ The main service checks the state about once per second:
 
 - **On AC power** → `pmset -a disablesleep 1`. This is the only reliable macOS setting that prevents sleep with the lid closed.
 - **On battery** → `pmset -a disablesleep 0`. If the lid is closed, `pmset sleepnow` puts the Mac to sleep immediately.
-- **Battery mode** → `disablesleep 1` until 20%, then normal sleep.
+- **Battery mode** → `disablesleep 1` until 20%, then normal sleep. Plugging in AC clears the flag automatically.
 - **Battery guard** → below 40%, Low Power Mode is enabled for the battery profile; it is restored when no longer needed.
 - **Thermal protection** → if macOS reports critical thermal pressure, `disablesleep 0` is restored and the Mac can sleep. This is best effort because Apple Silicon may not expose thermal telemetry.
 - **On charger connection** → `acwake` wakes the Mac, then the service applies `disablesleep 1` and briefly holds a `caffeinate -s` assertion to avoid going back to sleep immediately.
@@ -293,6 +294,8 @@ If you want it to keep serving after unplugging, enable **"Stay Awake on Battery
 ```bash
 macserver battery on
 ```
+
+Stay Awake on Battery is a **battery-only** mode. When you plug in AC power, MacServer automatically clears it and disables the menu item; when you unplug later, the Mac sleeps normally and you must enable it again if you want to stay awake on battery. `macserver battery on` refuses to run while on AC power.
 
 The Mac stays awake until 20%, then sleeps to avoid draining the battery. Below 40%, MacServer enables Low Power Mode for the battery profile; it restores it when you plug in, disable battery mode, or the session ends. This mode uses battery power and produces heat: keep the Mac on a ventilated surface and never put it in a bag.
 
@@ -319,6 +322,7 @@ The service runs as root, but it only executes fixed system commands and reads l
 - **Full menu bar**: macOS may hide the icon if the menu bar is crowded. Run `macserver compact on` for the smaller icon, hide a few icons, or use a menu bar manager.
 - **Thermal telemetry**: the thermal rule only works when macOS reports `CPU_Speed_Limit` or `Scheduler_Limit`; on some Apple Silicon Macs those values are not exposed, so the rule is best effort.
 - **Low Power Mode**: MacServer only changes the battery Low Power Mode while battery server mode is active and restores it when no longer needed.
+- **Battery mode flag**: `/Users/Shared/MacServer/keep-awake-battery` is removed automatically whenever AC power is connected, so the mode never carries over to a later unplug.
 - **Keyboard backlight**: this uses a private CoreBrightness API. It is checked at launch and skipped if the API changes; the rest of the lid actions still run.
 - **Lid actions require the app**: the menu bar app must be running in a logged-in session for keyboard, audio, and display actions. The daemon still keeps the server awake without it.
 - **Desk mode**: with an external display connected, lid actions are skipped so the display, keyboard, and audio are left alone.

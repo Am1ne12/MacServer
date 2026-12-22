@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             keyEquivalent: ""
         )
         batteryMenuItem.target = self
-        batteryMenuItem.toolTip = "Keeps the Mac awake on battery until 20%. It will drain the battery and get warm."
+        batteryMenuItem.toolTip = "Keeps the Mac awake on battery until 20%. Plugging in AC clears it automatically."
         menu.addItem(batteryMenuItem)
 
         compactMenuItem = NSMenuItem(
@@ -182,7 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func refresh() {
         let pausedFlag = FileManager.default.fileExists(atPath: pausePath)
         let batteryFlag = FileManager.default.fileExists(atPath: batteryPath)
-        batteryMenuItem.state = batteryFlag ? .on : .off
+        batteryMenuItem.isEnabled = false
+        batteryMenuItem.state = .off
         compactMenuItem.state = FileManager.default.fileExists(atPath: compactPath) ? .on : .off
         lidKeyboardItem.state = (keyboardBacklight.isAvailable && boolDefaultTrue("LidTurnOffKeyboard")) ? .on : .off
         lidKeyboardItem.isEnabled = keyboardBacklight.isAvailable
@@ -219,6 +220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let lidClosed = values["lid"] == "closed"
         let timestamp = Double(values["timestamp"] ?? "0") ?? 0
         let age = Date().timeIntervalSince1970 - timestamp
+
+        let onBattery = power == "BATTERY"
+        batteryMenuItem.isEnabled = onBattery
+        batteryMenuItem.state = (onBattery && batteryFlag) ? .on : .off
 
         if power == "UNKNOWN" || age > 20 {
             restoreLidActionsIfNeeded()
@@ -573,6 +578,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func toggleBattery() {
+        guard batteryMenuItem.isEnabled else { return }
+
         let enabled = FileManager.default.fileExists(atPath: batteryPath)
         if enabled {
             try? FileManager.default.removeItem(atPath: batteryPath)
@@ -582,7 +589,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let alert = NSAlert()
         alert.messageText = "Stay awake on battery?"
-        alert.informativeText = "The Mac will stay awake until 20% battery, even with the lid closed. It will drain the battery and get warm. Do not put it in a bag."
+        alert.informativeText = "The Mac will stay awake until 20% battery, even with the lid closed. It will drain the battery and get warm. Plugging in AC clears this mode automatically."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Enable")
         alert.addButton(withTitle: "Cancel")

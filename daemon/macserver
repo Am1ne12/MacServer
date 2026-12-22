@@ -217,6 +217,13 @@ daemon() {
     power=$(power_source)
     lid=$(lid_state)
 
+    # Stay Awake on Battery is a battery-only mode. Plugging in AC clears it
+    # so unplugging later starts from normal sleep again.
+    if [[ "$power" == "AC" && -e "$BATTERY_FLAG" ]]; then
+      rm -f "$BATTERY_FLAG" 2>/dev/null || true
+      log "battery mode cleared on AC power"
+    fi
+
     if [[ -e "$LOCK_FLAG" ]]; then
       rm -f "$LOCK_FLAG" 2>/dev/null || true
       pmset displaysleepnow >/dev/null 2>&1 || true
@@ -301,6 +308,12 @@ watchdog() {
 
   power=$(power_source)
   lid=$(lid_state)
+
+  if [[ "$power" == "AC" && -e "$BATTERY_FLAG" ]]; then
+    rm -f "$BATTERY_FLAG" 2>/dev/null || true
+    log "watchdog: battery mode cleared on AC power"
+  fi
+
   if [[ -e "$PAUSE_FLAG" ]]; then paused=1; else paused=0; fi
   if [[ -e "$BATTERY_FLAG" ]]; then battery_mode=1; else battery_mode=0; fi
   percent=$(battery_percent)
@@ -411,6 +424,10 @@ battery_cmd() {
   local mode="${1:-}"
   case "$mode" in
     on)
+      if [[ "$(power_source)" == "AC" ]]; then
+        print "Battery mode can only be enabled while on battery." >&2
+        exit 1
+      fi
       mkdir -p "$STATE_DIR" 2>/dev/null || true
       if : > "$BATTERY_FLAG" 2>/dev/null; then
         print "Battery mode enabled (stop at ${BATTERY_FLOOR}%)."

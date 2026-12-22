@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-22
+
+- Stay Awake on Battery is now a battery-only mode: plugging in AC automatically clears it.
+- After unplugging, the Mac sleeps normally again; enable Stay Awake on Battery again if needed.
+- The "Stay Awake on Battery" menu item is disabled and shown off while on AC power.
+- `macserver battery on` now refuses to run on AC power.
+- The watchdog also clears the battery mode when it sees AC power.
+
 ## 1.2.0 — 2026-11-21
 
 - Added lid actions: turn off the display, turn off the keyboard backlight, and mute audio when the lid closes; restore them when it opens.
